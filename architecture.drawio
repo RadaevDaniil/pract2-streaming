@@ -1,0 +1,74 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Kappa Architecture" id="kappa-arch">
+    <mxGraphModel dx="1084" dy="861" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="750" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="leg-title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontStyle=1;fontSize=13;" value="Легенда цветов" vertex="1">
+          <mxGeometry height="25" width="160" x="40" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="leg-blue" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="Ingestion / источники" vertex="1">
+          <mxGeometry height="28" width="150" x="40" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="leg-orange" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" value="Потоковая обработка" vertex="1">
+          <mxGeometry height="28" width="150" x="200" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="leg-green" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" value="Хранение / Serving / Batch" vertex="1">
+          <mxGeometry height="28" width="170" x="360" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="iot" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="IoT-датчики / Producer (Python)&#xa;event_id, device_id, event_time, temperature, status" vertex="1">
+          <mxGeometry height="70" width="220" x="50" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="Шлюз / валидация JSON&#xa;(формат, обязательные поля)" vertex="1">
+          <mxGeometry height="70" width="200" x="380" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="kafka" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="Apache Kafka&#xa;Topic: iot-events&#xa;Retention / Replay (Kappa)" vertex="1">
+          <mxGeometry height="90" width="220" x="790" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="flink" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" value="Apache Flink SQL&#xa;event-time (TO_TIMESTAMP_LTZ)&#xa;WATERMARK 30 сек&#xa;Дедупликация: ROW_NUMBER() OVER (device_id, event_id)" vertex="1">
+          <mxGeometry height="110" width="300" x="170" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="pg_clean" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="PostgreSQL: iot_clean&#xa;Serving / Streaming слой&#xa;PK (device_id, event_id)&#xa;JDBC upsert" vertex="1">
+          <mxGeometry height="100" width="250" x="80" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="pg_daily" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="PostgreSQL: iot_daily&#xa;Batch-отчёт&#xa;AVG(temp), COUNT(*)&#xa;GROUP BY DATE(event_time)" vertex="1">
+          <mxGeometry height="100" width="250" x="610" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="iot" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="gateway" value="JSON-события">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="gateway" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="kafka" value="produce в topic iot-events">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="kafka" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="flink" value="consume (earliest-offset, event-time)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="770" y="265" />
+              <mxPoint x="510" y="265" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="flink" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=0.5;entryY=0;" target="pg_clean" value="JDBC upsert (PK: device_id, event_id)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="170" y="360" />
+              <mxPoint x="120" y="360" />
+              <mxPoint x="120" y="560" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="pg_clean" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="pg_daily" value="SQL batch: GROUP BY DATE(event_time)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="kafka" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=block;strokeWidth=1.5;exitX=0.1;exitY=1;entryX=0.5;entryY=0;" target="pg_daily" value="Replay / поздние события в суточный пересчёт (Kappa)">
+          <mxGeometry relative="1" x="0.3612" y="15" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="735" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
